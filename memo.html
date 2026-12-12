@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>하루 할 일 메모</title>
+<style>
+/* 3일차 지출 캘린더와 같은 색·글꼴·선 스타일 (흰 바탕, 회색 선, 파란 포인트) */
+:root{color-scheme:light dark;
+  --bg:light-dark(#fff,#1f1f1f);--ink:light-dark(#3c4043,#e3e3e3);--mute:light-dark(#70757a,#9aa0a6);
+  --line:light-dark(#dadce0,#3c4043);--hov:light-dark(#f1f3f4,#2d2e30);--pri:light-dark(#1a73e8,#8ab4f8);
+  --onpri:light-dark(#fff,#062e6f);--soft:light-dark(#e8f0fe,#2a3446);--red:light-dark(#d93025,#f28b82);
+  --sat:light-dark(#1967d2,#8ab4f8);--card:light-dark(#fff,#2b2c2f)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 Roboto,"Noto Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--pri);outline-offset:1px}
+
+header{display:flex;align-items:center;gap:6px;height:64px;padding:0 12px 0 8px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;font-size:20px;white-space:nowrap;margin:0 0 0 2px;font-weight:400}
+.brand svg{width:32px;height:32px;flex:none}
+.sp{flex:1}
+.ib{width:44px;height:44px;border:0;background:none;border-radius:50%;display:grid;place-items:center;flex:none;padding:0}
+.ib:hover{background:var(--hov)}
+.ib svg{width:22px;height:22px;fill:var(--mute)}
+.pill{height:36px;padding:0 16px;border:1px solid var(--line);border-radius:18px;background:none;font-weight:500;white-space:nowrap;flex:none}
+.pill:hover{background:var(--hov)}
+.back{display:inline-flex;align-items:center;gap:4px;height:40px;padding:0 14px 0 8px;border-radius:20px;color:var(--pri);text-decoration:none;font-weight:500;white-space:nowrap;flex:none}
+.back:hover{background:var(--soft)}
+.back svg{width:20px;height:20px;fill:currentColor}
+
+main{max-width:600px;margin:0 auto;padding:24px 16px 48px}
+.day{display:flex;align-items:center;gap:16px;margin-bottom:20px}
+.dn{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font-size:24px;font-weight:500;flex:none;background:var(--soft);color:var(--pri)}
+.dn.td{background:var(--pri);color:var(--onpri)}
+.day .dow{font-size:12px;font-weight:500;color:var(--mute);text-transform:uppercase}
+.day .dow.r{color:var(--red)}
+.day .dow.b{color:var(--sat)}
+.day h1{margin:2px 0 0;font-size:22px;font-weight:400}
+
+.add{display:flex;gap:8px;margin-bottom:8px}
+.add input{flex:1;height:48px;padding:0 16px;border:1px solid var(--line);border-radius:24px;background:var(--card)}
+.add input:focus{border-color:var(--pri);outline:none;box-shadow:0 0 0 1px var(--pri)}
+.add button{height:48px;padding:0 22px;border:0;border-radius:24px;background:var(--pri);color:var(--onpri);font-weight:500;flex:none}
+.add button:hover{box-shadow:0 1px 2px rgb(0 0 0/.3),0 1px 3px 1px rgb(0 0 0/.15)}
+
+ul{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+li{display:flex;align-items:center;gap:4px;min-height:52px;padding:2px 0 2px 4px;border-bottom:1px solid var(--line)}
+li:hover{background:var(--hov)}
+li label{display:flex;align-items:center;gap:12px;flex:1;padding:10px 4px;cursor:pointer}
+li input[type=checkbox]{width:20px;height:20px;margin:0 0 0 8px;flex:none;accent-color:var(--pri)}
+li span{flex:1;word-break:break-word}
+li.done span{color:var(--mute);text-decoration:line-through}
+li .ib svg{width:20px;height:20px}
+li .ib:hover svg{fill:var(--red)}
+.empty{justify-content:center;color:var(--mute);min-height:96px}
+.empty:hover{background:none}
+.summary{display:flex;align-items:center;gap:10px;margin-top:14px;color:var(--mute);font-size:12px}
+.bar{flex:1;height:4px;border-radius:2px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--pri);transition:width .2s}
+.note{margin-top:24px;color:var(--mute);font-size:12px}
+
+/* 이 날 지출 (지출 캘린더와 같은 데이터) */
+.spend{margin-top:32px}
+.sp-hd{display:flex;align-items:baseline;gap:8px;margin-bottom:10px}
+.sp-hd h2{margin:0;font-size:16px;font-weight:500}
+.sp-hd .tot{font-size:16px;font-weight:500;color:var(--pri);font-variant-numeric:tabular-nums}
+.sp-hd a{margin-left:auto;font-size:13px;color:var(--pri);text-decoration:none;white-space:nowrap}
+.sp-hd a:hover{text-decoration:underline}
+.sadd{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.sadd input,.sadd select{height:44px;padding:0 14px;border:1px solid var(--line);border-radius:22px;background:var(--card);font:inherit;color:inherit}
+.sadd input:focus,.sadd select:focus{border-color:var(--pri);outline:none;box-shadow:0 0 0 1px var(--pri)}
+#spItem{flex:2 1 140px}
+#spCat{flex:0 0 auto}
+#spAmt{flex:1 1 110px;text-align:right}
+.sadd button{height:44px;padding:0 20px;border:1px solid var(--pri);border-radius:22px;background:none;color:var(--pri);font-weight:500;flex:none}
+.sadd button:hover{background:var(--soft)}
+.sp-err{color:var(--red);font-size:12px;min-height:16px;margin:0 0 4px 8px}
+li.sp-li{gap:10px;padding-left:12px}
+li.sp-li .dot{flex:none;width:10px;height:10px;border-radius:50%;background:var(--c)}
+li.sp-li .it{flex:1}
+li.sp-li small{color:var(--mute);margin-left:6px;font-size:12px}
+li.sp-li .am{flex:none;font-weight:500;font-variant-numeric:tabular-nums}
+
+@media (max-width:480px){
+  .brand span{display:none}
+  main{padding:16px 12px 40px}
+  .add button{padding:0 18px}
+}
+</style>
+</head>
+<body>
+<header>
+  <a class="back" id="calBack" href="calendar-spend.html" title="이 날짜의 지출 캘린더로 돌아가기"><svg viewBox="0 0 24 24"><path d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z"/></svg>달력으로</a>
+  <div class="brand">
+    <svg viewBox="0 0 36 36" aria-hidden="true"><rect x="4" y="6" width="28" height="26" rx="4" fill="#1a73e8"/><rect x="4" y="6" width="28" height="7" rx="3" fill="#1967d2"/><path d="M11 22l4 4 10-10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span>할 일 메모</span>
+  </div>
+  <div class="sp"></div>
+  <button class="pill" id="today">오늘</button>
+  <button class="ib" id="prev" title="전날" aria-label="전날"><svg viewBox="0 0 24 24"><path d="M15.4 7.4 14 6l-6 6 6 6 1.4-1.4L10.8 12z"/></svg></button>
+  <button class="ib" id="next" title="다음날" aria-label="다음날"><svg viewBox="0 0 24 24"><path d="M8.6 16.6 10 18l6-6-6-6-1.4 1.4 4.6 4.6z"/></svg></button>
+</header>
+
+<main>
+  <div class="day">
+    <div class="dn" id="dn"></div>
+    <div>
+      <div class="dow" id="dow"></div>
+      <h1 id="title"></h1>
+    </div>
+  </div>
+
+  <form class="add" id="addForm">
+    <input id="taskInput" placeholder="할 일을 입력하고 Enter" autocomplete="off" maxlength="200" aria-label="할 일">
+    <button type="submit">추가</button>
+  </form>
+
+  <ul id="list"></ul>
+  <div class="summary" id="summary"><div class="bar"><i id="barFill"></i></div><span id="count"></span></div>
+
+  <section class="spend" aria-labelledby="spTitle">
+    <div class="sp-hd"><h2 id="spTitle">이 날 지출</h2><span class="tot" id="spTotal"></span><a href="calendar-spend.html">지출 캘린더에서 보기 →</a></div>
+    <form class="sadd" id="spForm" novalidate>
+      <input id="spItem" placeholder="항목 (예: 학식)" maxlength="40" autocomplete="off" aria-label="지출 항목">
+      <select id="spCat" aria-label="지출 분류"></select>
+      <input id="spAmt" type="number" min="1" max="100000000" step="1" inputmode="numeric" placeholder="금액(원)" aria-label="금액(원)">
+      <button type="submit">지출 추가</button>
+    </form>
+    <p class="sp-err" id="spErr"></p>
+    <ul id="spList"></ul>
+  </section>
+
+  <p class="note">이 기기의 브라우저에만 저장됩니다 (서버 저장 없음). 지출은 지출 캘린더와 함께 씁니다.</p>
+</main>
+
+<script>
+// 저장: localStorage, 키 memo:YYYY-MM-DD, 값 [{id, text, done}] JSON
+const $ = (id) => document.getElementById(id);
+const DOW = ['일', '월', '화', '수', '목', '금', '토'];
+const DEL_ICON = '<svg viewBox="0 0 24 24"><path d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z"/></svg>';
+
+const pad = (n) => String(n).padStart(2, '0');
+const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
+let cur = new Date();          // 보고 있는 날짜
+let tasks = [];
+
+const key = () => 'memo:' + ymd(cur);
+
+function load() {
+  let data = null;
+  try { data = JSON.parse(localStorage.getItem(key())); } catch (e) {}
+  // 이전 형식 {tasks:[{text,done}], note} 도 읽어서 새 형식으로 바꿈
+  if (data && !Array.isArray(data) && Array.isArray(data.tasks)) data = data.tasks;
+  if (!Array.isArray(data)) return [];
+  return data
+    .filter((t) => t && typeof t.text === 'string')
+    .map((t, i) => ({ id: t.id || Date.now() + i, text: t.text, done: !!t.done }));
+}
+
+function save() {
+  if (tasks.length) localStorage.setItem(key(), JSON.stringify(tasks));
+  else localStorage.removeItem(key());   // 빈 날짜는 키를 남기지 않음
+}
+
+function newId() {
+  let id = Date.now();
+  while (tasks.some((t) => t.id === id)) id++;
+  return id;
+}
+
+function renderHead() {
+  const isToday = ymd(cur) === ymd(new Date());
+  const w = cur.getDay();
+  $('dn').textContent = cur.getDate();
+  $('dn').className = 'dn' + (isToday ? ' td' : '');
+  $('dow').textContent = DOW[w] + '요일' + (isToday ? ' · 오늘' : '');
+  $('dow').className = 'dow' + (w === 0 ? ' r' : w === 6 ? ' b' : '');
+  $('title').textContent = `${cur.getFullYear()}년 ${cur.getMonth() + 1}월 ${cur.getDate()}일`;
+  document.title = `할 일 · ${cur.getMonth() + 1}/${cur.getDate()}`;
+}
+
+function render() {
+  const list = $('list');
+  list.innerHTML = '';
+  if (!tasks.length) {
+    const li = document.createElement('li');
+    li.className = 'empty';
+    li.textContent = '아직 할 일이 없어요';
+    list.appendChild(li);
+  }
+  for (const t of tasks) {
+    const li = document.createElement('li');
+    if (t.done) li.className = 'done';
+
+    const label = document.createElement('label');
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.checked = t.done;
+    cb.onchange = () => { t.done = cb.checked; save(); render(); };
+    const span = document.createElement('span');
+    span.textContent = t.text;                       // HTML로 해석되지 않게 textContent 사용
+    label.append(cb, span);
+
+    const del = document.createElement('button');
+    del.className = 'ib';
+    del.title = '삭제';
+    del.setAttribute('aria-label', '삭제: ' + t.text);
+    del.innerHTML = DEL_ICON;
+    del.onclick = () => { tasks = tasks.filter((x) => x.id !== t.id); save(); render(); };
+
+    li.append(label, del);
+    list.appendChild(li);
+  }
+  const done = tasks.filter((t) => t.done).length;
+  $('summary').style.display = tasks.length ? '' : 'none';
+  $('count').textContent = `완료 ${done} / 전체 ${tasks.length}`;
+  $('barFill').style.width = tasks.length ? (done / tasks.length * 100) + '%' : '0';
+}
+
+/* ===== 이 날 지출: 지출 캘린더(calendar-spend.html)와 같은 localStorage 키 사용 =====
+   키 cal2027-spend, 값 [{id, d:'YYYY-MM-DD', item, cat, amt}] JSON */
+const SP_KEY = 'cal2027-spend';
+const SP_MIN = '2026-11-01', SP_MAX = '2027-12-31';     // 캘린더가 보여 주는 기간
+const SBASE = ['식비', '교통', '학습', '쇼핑', '생활', '기타'];
+const SPAL = ['#e37400', '#1a73e8', '#0b8043', '#a142f4', '#d01884', '#007b83'];
+// 캘린더에 아직 저장된 적이 없으면 캘린더와 같은 기본값으로 시작 (기본 내역이 사라지지 않게)
+const SPEND0 = [
+  { id: 's0', d: '2026-11-02', item: '학식', cat: '식비', amt: 5500 },
+  { id: 's1', d: '2026-11-03', item: '교재', cat: '학습', amt: 18000 },
+  { id: 's2', d: '2026-11-04', item: '버스', cat: '교통', amt: 1500 },
+  { id: 's3', d: '2026-11-05', item: '카페', cat: '식비', amt: 4800 },
+  { id: 's4', d: '2026-11-06', item: 'USB 메모리', cat: '학습', amt: 12000 }
+];
+const won = (n) => n.toLocaleString('ko-KR') + '원';
+const scol = (c) => SPAL[(SBASE.indexOf(c) < 0 ? SBASE.length - 1 : SBASE.indexOf(c)) % SPAL.length];
+
+function loadSpend() {
+  let v = null;
+  try { v = JSON.parse(localStorage.getItem(SP_KEY)); } catch (e) {}
+  if (!Array.isArray(v)) return SPEND0.map((s) => ({ ...s }));
+  return v.filter((s) => s && typeof s.d === 'string' && Number.isFinite(s.amt));
+}
+function saveSpend(list) {
+  try { localStorage.setItem(SP_KEY, JSON.stringify(list)); return true; } catch (e) { return false; }
+}
+
+$('spCat').innerHTML = SBASE.map((c) => `<option>${c}</option>`).join('');
+
+function renderSpend() {
+  const k = ymd(cur), inRange = k >= SP_MIN && k <= SP_MAX;
+  const day = loadSpend().filter((s) => s.d === k);
+  const total = day.reduce((a, s) => a + s.amt, 0);
+  $('spTotal').textContent = day.length ? `${won(total)} · ${day.length}건` : '';
+  for (const el of $('spForm').elements) el.disabled = !inRange;
+  if (!inRange) $('spErr').textContent = '지출 캘린더 기간(2026.11.1 ~ 2027.12.31) 밖이라 지출을 기록할 수 없어요.';
+  else $('spErr').textContent = '';
+
+  const list = $('spList');
+  list.innerHTML = '';
+  if (!day.length) {
+    const li = document.createElement('li');
+    li.className = 'empty';
+    li.textContent = '이 날 지출 기록이 없어요';
+    list.appendChild(li);
+  }
+  for (const s of day) {
+    const li = document.createElement('li');
+    li.className = 'sp-li';
+    li.style.setProperty('--c', scol(s.cat));
+    const dot = document.createElement('span');
+    dot.className = 'dot';
+    const it = document.createElement('span');
+    it.className = 'it';
+    it.textContent = s.item;                          // HTML로 해석되지 않게 textContent 사용
+    const cat = document.createElement('small');
+    cat.textContent = s.cat;
+    it.appendChild(cat);
+    const am = document.createElement('b');
+    am.className = 'am';
+    am.textContent = won(s.amt);
+    const del = document.createElement('button');
+    del.className = 'ib';
+    del.title = '지출 삭제';
+    del.setAttribute('aria-label', `지출 삭제: ${s.item} ${won(s.amt)}`);
+    del.innerHTML = DEL_ICON;
+    del.onclick = () => {
+      if (!confirm(`'${s.item} ${won(s.amt)}' 지출을 삭제할까요?`)) return;
+      saveSpend(loadSpend().filter((x) => x.id !== s.id));
+      renderSpend();
+    };
+    li.append(dot, it, am, del);
+    list.appendChild(li);
+  }
+}
+
+$('spForm').onsubmit = (e) => {
+  e.preventDefault();
+  const item = $('spItem').value.trim(), raw = $('spAmt').value.trim(), amt = Number(raw), k = ymd(cur);
+  const err = (m) => { $('spErr').textContent = m; };
+  if (!(k >= SP_MIN && k <= SP_MAX)) return err('지출 캘린더 기간 밖의 날짜예요.');
+  if (!item) { $('spItem').focus(); return err('항목을 입력하세요.'); }
+  if (!raw || !Number.isInteger(amt) || amt < 1) { $('spAmt').focus(); return err('금액은 1원 이상의 정수로 입력하세요.'); }
+  if (amt > 100000000) { $('spAmt').focus(); return err('금액이 너무 커요. 1억 원 이하로 입력하세요.'); }
+  const list = loadSpend();
+  list.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), d: k, item, cat: $('spCat').value, amt });
+  if (!saveSpend(list)) return err('저장하지 못했어요. 브라우저 저장 공간을 확인하세요.');
+  $('spItem').value = '';
+  $('spAmt').value = '';
+  renderSpend();
+  $('spItem').focus();
+};
+
+// 다른 탭(캘린더 등)에서 바꾸면 이 화면도 바로 갱신
+window.addEventListener('storage', (e) => {
+  if (e.key === SP_KEY || e.key === null) renderSpend();
+  if (e.key === key() || e.key === null) { tasks = load(); render(); }
+});
+
+function openDay(d) {
+  cur = d;
+  tasks = load();
+  renderHead();
+  render();
+  renderSpend();
+  // 주소에 날짜를 남겨 새로고침해도 같은 날짜, '달력으로'는 이 날짜의 캘린더로
+  const k = ymd(cur);
+  $('calBack').href = 'calendar-spend.html?date=' + k;
+  try { history.replaceState(null, '', '?date=' + k); } catch (e) {}
+}
+
+// 캘린더에서 memo.html?date=YYYY-MM-DD 로 들어오면 그 날짜를 연다
+function startDate() {
+  const q = new URLSearchParams(location.search).get('date');
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(q || '');
+  if (!m) return new Date();
+  const d = new Date(+m[1], +m[2] - 1, +m[3]);
+  return ymd(d) === q ? d : new Date();    // 2027-02-30 같은 없는 날짜는 오늘로
+}
+
+function shift(days) {
+  const d = new Date(cur);
+  d.setDate(d.getDate() + days);
+  openDay(d);
+}
+
+$('addForm').onsubmit = (e) => {   // [추가] 클릭과 Enter 모두 여기로 옴
+  e.preventDefault();
+  const input = $('taskInput');
+  const text = input.value.trim();
+  if (!text) return;
+  tasks.push({ id: newId(), text, done: false });
+  input.value = '';
+  save();
+  render();
+  input.focus();
+};
+
+$('prev').onclick = () => shift(-1);
+$('next').onclick = () => shift(1);
+$('today').onclick = () => openDay(new Date());
+
+openDay(startDate());
+</script>
+</body>
+</html>
